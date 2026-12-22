@@ -2,6 +2,10 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
+## [0.50.1] -- unreleased
+### Changed
+- Loading a project from a dictionary or from PEPhub no longer logs three messages that say the same thing ([#497](https://github.com/pepkit/peppy/issues/497))
+
 ## [0.50.0] -- 2026-12-22
 See [how to upgrade to 0.50](upgrade-0.50.md).
 
