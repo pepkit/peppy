@@ -6,11 +6,14 @@ so that ``from peppy.pephubclient import PEPHubClient`` keeps working.
 """
 
 from .constants import RegistryPath
-from .helpers import is_registry_path
+from .exceptions import RateLimitError
+from .helpers import is_registry_path, save_pep
 from .pephubclient import PEPHubClient
 
 __all__ = [
     "PEPHubClient",
+    "RateLimitError",
     "RegistryPath",
     "is_registry_path",
+    "save_pep",
 ]

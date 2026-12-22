@@ -2,6 +2,25 @@ import os
 
 import pytest
 
+from peppy.pephubclient.pacing import Pacer
+from peppy.pephubclient.pephub_oauth.models import InitializeDeviceCodeResponse
+
+
+@pytest.fixture(autouse=True)
+def token_file(tmp_path, monkeypatch):
+    """Keep every test away from the real sign-in in ~/.pephubclient."""
+    path = str(tmp_path / "jwt.toml")
+    monkeypatch.setattr(
+        "peppy.pephubclient.pephub_oauth.pephub_oauth.PATH_TO_TOKEN_FILE", path
+    )
+    return path
+
+
+@pytest.fixture(autouse=True)
+def fresh_pacer(monkeypatch):
+    """Calls made by one test do not slow down the next."""
+    monkeypatch.setattr("peppy.pephubclient.helpers.PACER", Pacer())
+
 
 @pytest.fixture
 def SAMPLE_PEP():
@@ -48,4 +67,13 @@ def test_jwt():
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
         "eyJsb2dpbiI6InJhZmFsc3RlcGllbiIsImlkIjo0MzkyNjUyMiwib3JnYW5pemF0aW9ucyI6bnVsbH0."
         "mgBP-7x5l9cqufhzdVi0OFA78pkYDEymwPFwud02BAc"
+    )
+
+
+@pytest.fixture()
+def device_code_return():
+    device_code = "asdf2345"
+    return InitializeDeviceCodeResponse(
+        device_code=device_code,
+        auth_url=f"any_base_url/auth/device/login/{device_code}",
     )

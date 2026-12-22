@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.request import urlopen
 
+import pandas as pd
 import yaml
 from ubiquerg import expandpath, is_url
 
@@ -270,6 +271,11 @@ def extract_custom_index_for_subsample_table(pep_dictionary: dict) -> str | None
     )
 
 
+def is_blank(value: object) -> bool:
+    """Whether a table cell is empty; pandas 3 reads empty text cells as NaN."""
+    return bool(pd.api.types.is_scalar(value) and pd.isna(value)) or not value
+
+
 def unpopulated_env_var(paths: set[str]) -> None:
     """
     Print warnings for unpopulated environment variables in paths.
@@ -281,18 +287,17 @@ def unpopulated_env_var(paths: set[str]) -> None:
     Args:
         paths: Set of paths that may contain environment variables
     """
-    _VAR_RE = re.compile(r"\$(\w+)/(.*)")
+    _VAR_RE = re.compile(r"\$\{?(\w+)\}?/?(.*)")
     groups: dict[str, list[str]] = defaultdict(list)
 
     # 1) Group by env var
     for s in paths:
         m = _VAR_RE.search(s.strip())
         if not m:
-            # Not in "$VAR/..." form — skip or collect under a special key if you prefer
             continue
         var, tail = m.group(1), m.group(2)
         # normalize to POSIX-ish, no leading "./"
-        tail = tail.lstrip("/")
+        tail = tail.lstrip("/") or "."
         groups[var].append(tail)
 
     # 2) For each var, compute deepest common directory and print

@@ -2,7 +2,7 @@
 
 Formerly the standalone ``eido`` package, now vendored into ``peppy`` and
 available as ``peppy.eido``. This module re-exports the public API so that
-``from peppy.eido import read_schema``` keep working.
+``from peppy.eido import read_schema`` keep working.
 """
 
 from .const import *
@@ -12,6 +12,12 @@ from .conversion import (
     pep_conversion_plugins,
     run_filter,
     save_result,
+)
+from .conversion_plugins import (
+    basic_pep_filter,
+    csv_pep_filter,
+    yaml_pep_filter,
+    yaml_samples_pep_filter,
 )
 from .exceptions import (
     EidoException,
@@ -49,6 +55,10 @@ __all__ = [
     "get_available_pep_filters",
     "pep_conversion_plugins",
     "save_result",
+    "basic_pep_filter",
+    "csv_pep_filter",
+    "yaml_pep_filter",
+    "yaml_samples_pep_filter",
     # exceptions
     "EidoException",
     "PathAttrNotFoundError",

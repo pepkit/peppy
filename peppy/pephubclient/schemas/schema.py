@@ -1,10 +1,9 @@
 import logging
-from urllib.parse import quote
 
-from ..constants import PEPHUB_BASE_URL, ResponseStatusCodes
+from ..constants import ResponseStatusCodes
 from ..exceptions import ResponseError
 from ..helpers import RequestManager
-from .constants import (
+from ..schemas.constants import (
     LATEST_VERSION,
     PEPHUB_SCHEMA_NEW_SCHEMA_PATH,
     PEPHUB_SCHEMA_NEW_VERSION_PATH,
@@ -12,7 +11,7 @@ from .constants import (
     PEPHUB_SCHEMA_VERSION_PATH,
     PEPHUB_SCHEMA_VERSIONS_PATH,
 )
-from .models import (
+from ..schemas.models import (
     NewSchemaRecordModel,
     NewSchemaVersionModel,
     SchemaVersionResult,
@@ -27,45 +26,20 @@ class PEPHubSchema(RequestManager):
     """
     Class for managing schemas in PEPhub.
 
-    Provides methods for getting, creating, updating and removing schema records
-    and schema versions.
+    Provides methods for getting, creating, updating and removing schema records and
+    schema versions.
     """
-
-    def __init__(self, jwt_data: str = None, base_url: str = None):
-        """
-        Initialize PEPHubSchema.
-
-        Args:
-            jwt_data: jwt token for authorization
-            base_url: base URL of the PEPhub instance to talk to
-        """
-        self.__jwt_data = jwt_data
-        self.__base_url = (base_url or PEPHUB_BASE_URL).rstrip("/") + "/"
-
-    def _build_url(self, path_template: str, **segments) -> str:
-        """
-        Build a URL against this client's base_url, URL-encoding each segment.
-
-        Args:
-            path_template: path template with `{name}` placeholders
-            **segments: values to substitute into the placeholders
-
-        Returns:
-            URL string.
-        """
-        quoted = {k: quote(str(v), safe="") for k, v in segments.items()}
-        return self.__base_url + path_template.format(**quoted)
 
     def get(
         self, namespace: str, schema_name: str, version: str = LATEST_VERSION
     ) -> dict:
         """
-        Get schema value for specific schema version.
+        Get schema value for a specific schema version.
 
         Args:
-            namespace: namespace of schema
-            schema_name: name of schema
-            version: version of schema
+            namespace: Namespace of schema.
+            schema_name: Name of schema.
+            version: Version of schema.
 
         Returns:
             Schema object as dictionary.
@@ -78,7 +52,6 @@ class PEPHubSchema(RequestManager):
                 schema_name=schema_name,
                 version=version,
             ),
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
         )
         if pephub_response.status_code == ResponseStatusCodes.OK:
@@ -92,20 +65,18 @@ class PEPHubSchema(RequestManager):
                 f"Internal server error. Unexpected return value. Error: {pephub_response.status_code}"
             )
         else:
-            raise ResponseError(
-                f"Unexpected Status code return. Error: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def get_versions(self, namespace: str, schema_name: str) -> SchemaVersionResult:
         """
         Get list of versions.
 
         Args:
-            namespace: Namespace of the schema record
-            schema_name: Name of the schema record
+            namespace: Namespace of the schema record.
+            schema_name: Name of the schema record.
 
         Returns:
-            SchemaVersionResult with pagination and list of versions.
+            Schema version result with pagination and a list of version annotations.
         """
         pephub_response = self.send_request(
             method="GET",
@@ -114,7 +85,6 @@ class PEPHubSchema(RequestManager):
                 namespace=namespace,
                 schema_name=schema_name,
             ),
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
         )
 
@@ -129,9 +99,7 @@ class PEPHubSchema(RequestManager):
                 f"Internal server error. Unexpected return value. Error: {pephub_response.status_code}"
             )
         else:
-            raise ResponseError(
-                f"Unexpected Status code return. Error: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def create_schema(
         self,
@@ -139,32 +107,32 @@ class PEPHubSchema(RequestManager):
         schema_name: str,
         schema_value: dict,
         version: str = "1.0.0",
-        description: str = None,
-        maintainers: str = None,
-        contributors: str = None,
-        release_notes: str = None,
+        description: str | None = None,
+        maintainers: str | None = None,
+        contributors: str | None = None,
+        release_notes: str | None = None,
         tags: str | list[str] | dict | None = None,
-        lifecycle_stage: str = None,
+        lifecycle_stage: str | None = None,
         private: bool = False,
     ) -> None:
         """
-        Create a new schema record + version in the database.
+        Create a new schema record and version in the database.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema record
-            schema_value: Schema value itself in dict format
-            version: First version of the schema
-            description: Schema description
-            maintainers: Schema maintainers
-            contributors: Schema contributors of current version
-            release_notes: Release notes for current version
-            tags: Tags of the current version. Can be str, list[str], or dict
-            lifecycle_stage: Stage of the schema record
-            private: Whether project should be public or private. Default: False (public)
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema record.
+            schema_value: Schema value itself in dict format.
+            version: First version of the schema.
+            description: Schema description.
+            maintainers: Schema maintainers.
+            contributors: Schema contributors of the current version.
+            release_notes: Release notes for the current version.
+            tags: Tags of the current version. Can be str, list[str], or dict.
+            lifecycle_stage: Stage of the schema record.
+            private: Whether the project should be public or private.
 
         Raises:
-            ResponseError: if status not 202.
+            ResponseError: If status is not 202.
         """
         url = self._build_url(PEPHUB_SCHEMA_NEW_SCHEMA_PATH, namespace=namespace)
         request_body = NewSchemaRecordModel(
@@ -183,7 +151,6 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="POST",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
             json=request_body,
         )
@@ -200,9 +167,7 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def add_version(
         self,
@@ -210,24 +175,24 @@ class PEPHubSchema(RequestManager):
         schema_name: str,
         schema_value: dict,
         version: str = "1.0.0",
-        contributors: str = None,
-        release_notes: str = None,
+        contributors: str | None = None,
+        release_notes: str | None = None,
         tags: str | list[str] | dict | None = None,
     ) -> None:
         """
-        Add new version to the schema registry.
+        Add a new version to the schema registry.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema record
-            schema_value: Schema value itself in dict format
-            version: First version of the schema
-            contributors: Schema contributors of current version
-            release_notes: Release notes for current version
-            tags: Tags of the current version. Can be str, list[str], or dict
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema record.
+            schema_value: Schema value itself in dict format.
+            version: First version of the schema.
+            contributors: Schema contributors of the current version.
+            release_notes: Release notes for the current version.
+            tags: Tags of the current version. Can be str, list[str], or dict.
 
         Raises:
-            ResponseError: if status not 202.
+            ResponseError: If status is not 202.
         """
         url = self._build_url(
             PEPHUB_SCHEMA_NEW_VERSION_PATH, namespace=namespace, schema_name=schema_name
@@ -243,7 +208,6 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="POST",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
             json=request_body,
         )
@@ -260,9 +224,7 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def update_record(
         self,
@@ -274,13 +236,13 @@ class PEPHubSchema(RequestManager):
         Update schema registry data.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema version
-            update_fields: dict or pydantic model UpdateSchemaRecordFields with
-                fields: maintainers, lifecycle_stage, private, name, description.
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema version.
+            update_fields: Dict or pydantic model UpdateSchemaRecordFields with the
+                fields maintainers, lifecycle_stage, private, name, and description.
 
         Raises:
-            ResponseError: if status not 202.
+            ResponseError: If status is not 202.
         """
         if isinstance(update_fields, dict):
             update_fields = UpdateSchemaRecordFields(**update_fields)
@@ -294,7 +256,6 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="PATCH",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
             json=update_fields,
         )
@@ -314,9 +275,7 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def update_version(
         self,
@@ -326,17 +285,17 @@ class PEPHubSchema(RequestManager):
         update_fields: dict | UpdateSchemaVersionFields,
     ) -> None:
         """
-        Update released version of the schema.
+        Update a released version of the schema.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema version
-            version: Schema version
-            update_fields: dict or pydantic model UpdateSchemaVersionFields with
-                fields: contributors, schema_value, release_notes.
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema version.
+            version: Schema version.
+            update_fields: Dict or pydantic model UpdateSchemaVersionFields with the
+                fields contributors, schema_value, and release_notes.
 
         Raises:
-            ResponseError: if status not 202.
+            ResponseError: If status is not 202.
         """
         url = self._build_url(
             PEPHUB_SCHEMA_VERSION_PATH,
@@ -353,7 +312,6 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="PATCH",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
             json=update_fields,
         )
@@ -373,17 +331,15 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def delete_schema(self, namespace: str, schema_name: str) -> None:
         """
         Delete schema from the database.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema version
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema version.
         """
         url = self._build_url(
             PEPHUB_SCHEMA_RECORD_PATH, namespace=namespace, schema_name=schema_name
@@ -392,13 +348,12 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="DELETE",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
         )
 
         if pephub_response.status_code == ResponseStatusCodes.ACCEPTED:
             _LOGGER.info(
-                f"Schema record '{namespace}/{schema_name}' was deleted successfully!"
+                f"Schema record '{namespace}/{schema_name}' was updated successfully!"
             )
             return None
 
@@ -411,9 +366,7 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)
 
     def delete_version(
         self,
@@ -425,12 +378,12 @@ class PEPHubSchema(RequestManager):
         Delete schema version.
 
         Args:
-            namespace: Namespace of the schema
-            schema_name: Name of the schema
-            version: Schema version
+            namespace: Namespace of the schema.
+            schema_name: Name of the schema.
+            version: Schema version.
 
         Raises:
-            ResponseError: if status not 202.
+            ResponseError: If status is not 202.
         """
         url = self._build_url(
             PEPHUB_SCHEMA_VERSION_PATH,
@@ -442,13 +395,12 @@ class PEPHubSchema(RequestManager):
         pephub_response = self.send_request(
             method="DELETE",
             url=url,
-            headers=self.parse_header(self.__jwt_data),
             cookies=None,
         )
 
         if pephub_response.status_code == ResponseStatusCodes.ACCEPTED:
             _LOGGER.info(
-                f"Schema version '{namespace}/{schema_name}:{version}' was deleted successfully!"
+                f"Schema version '{namespace}/{schema_name}:{version}' was updated successfully!"
             )
             return None
 
@@ -461,6 +413,4 @@ class PEPHubSchema(RequestManager):
             )
 
         else:
-            raise ResponseError(
-                f"Unexpected error. Status code: {pephub_response.status_code}"
-            )
+            raise self.unexpected_response(pephub_response)

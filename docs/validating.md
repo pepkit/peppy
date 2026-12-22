@@ -1,9 +1,22 @@
 # How to validate a PEP
 
-Starting with version `0.30.0`, peppy now includes a powerful validation framework. We provide a schema for the basic PEP specification, so you can validate that a PEP fills that spec. Then, you can also write an extended schema to validate a pep for a specific analysis. All of the PEP validation functionality is handled by a separate package called `eido`. You can read more in the eido documentation, including:
+`peppy` can check a PEP against a schema: either the generic PEP schema, or one you write for a specific analysis. This used to be a separate package called `eido`; since version 0.50 it is part of `peppy`.
 
-- How to validate a PEP against the generic PEP format
-- How to validate a PEP against a custom schema
-- How to write your own custom schema
+From the command line:
 
-See the [eido documentation](http://eido.databio.org/) for further detail.
+```bash
+peppy eido validate project_config.yaml --schema schema.yaml
+```
+
+The command exits with code 1 if the PEP is not valid. From Python:
+
+```python
+from peppy import Project
+from peppy.eido import validate_project
+
+validate_project(Project("project_config.yaml"), "schema.yaml")
+```
+
+`validate_project` raises `EidoValidationError` if the PEP is not valid.
+
+The [eido documentation](/eido/) explains how to write your own schema and how to convert a PEP to other formats. Where it says `eido`, use `peppy eido` on the command line and `peppy.eido` in Python.

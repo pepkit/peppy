@@ -3,6 +3,7 @@ nav:
   - Peppy: README.md
   - Getting started:
     - Installing and Hello World: hello-world.md
+    - Upgrading to 0.50: upgrade-0.50.md
   - How-to guides:
     - How to initialize a Project: initialize.md
     - How to use peppy: code/tutorial.md

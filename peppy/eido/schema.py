@@ -1,5 +1,6 @@
 import os
 from logging import getLogger
+from urllib.parse import urljoin
 
 from ubiquerg import is_url
 
@@ -70,7 +71,9 @@ def read_schema(schema: str | dict) -> list[dict]:
                 for sch in x["imports"]:
                     if (not is_url(sch)) and (not os.path.isabs(sch)):
                         # resolve relative path
-                        if parent_folder is not None:
+                        if parent_folder and is_url(parent_folder):
+                            sch = urljoin(f"{parent_folder}/", sch)
+                        elif parent_folder is not None:
                             sch = os.path.normpath(os.path.join(parent_folder, sch))
                         else:
                             _LOGGER.warning(

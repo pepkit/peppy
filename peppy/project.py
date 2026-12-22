@@ -69,6 +69,7 @@ from .parsers import select_parser
 from .sample import Sample
 from .utils import (
     copy,
+    is_blank,
     is_cfg_or_anno,
     load_yaml,
     make_abs_via_cfg,
@@ -858,7 +859,7 @@ class Project(MutableMapping):
                         return [str(attval).rstrip()]
 
                     for attname, attval in rowdata.items():
-                        if attname == sample_colname or not attval:
+                        if attname == sample_colname or is_blank(attval):
                             _LOGGER.debug(f"Skipping KV: {attname}={attval}")
                             continue
                         _LOGGER.debug(

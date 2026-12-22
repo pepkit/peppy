@@ -3,6 +3,7 @@ from logging import CRITICAL, DEBUG, ERROR, INFO, WARN, Logger
 
 import typer
 from logmuse import init_logger
+from typer.core import TyperCommand
 
 from ..const import PKG_NAME, SAMPLE_NAME_ATTR
 from ..project import Project
@@ -19,6 +20,46 @@ from .validation import validate_config, validate_project, validate_sample
 LEVEL_BY_VERBOSITY = [ERROR, CRITICAL, WARN, INFO, DEBUG]
 
 app = typer.Typer()
+
+
+class MultiValueCommand(TyperCommand):
+    """
+    Accept several values after one option, as the eido command line always has.
+
+    `-n s1 s2` is read as `-n s1 -n s2`. When nothing else could be the PEP, the
+    last value is the PEP, so `-n s1 s2 project.yaml` works too.
+    """
+
+    def parse_args(self, ctx, args: list[str]) -> list[str]:
+        multiple, single = set(), set()
+        for param in self.params:
+            if param.param_type_name == "option" and not param.is_flag:
+                (multiple if param.multiple else single).update(param.opts)
+
+        expanded: list[str] = []
+        option = None  # the option whose values we are reading
+        has_value = has_pep = False
+        last_extra = None  # where the last repeated option was added
+        for i, arg in enumerate(args):
+            if arg == "--":
+                expanded.extend(args[i:])
+                has_pep = has_pep or i + 1 < len(args)
+                break
+            if arg.startswith("-") and len(arg) > 1:
+                option, has_value = arg, False
+            elif option in multiple and has_value:
+                last_extra = len(expanded)
+                expanded.append(option)
+            elif option in multiple or (option in single and not has_value):
+                has_value = True
+            else:
+                has_pep = True
+            expanded.append(arg)
+        if not has_pep and last_extra is not None:
+            pep = expanded.pop(last_extra + 1)
+            del expanded[last_extra]
+            expanded += ["--", pep]
+        return super().parse_args(ctx, expanded)
 
 
 def _configure_logging(
@@ -43,19 +84,12 @@ def _parse_filter_args_str(input: list[str] | None) -> dict[str, str]:
 
     Args:
         input: User command line input, formatted as follows:
-            [[arg=txt, arg1=txt]]
+            [arg=txt, arg1=txt]
 
     Returns:
         Mapping of keys, which are input names and values.
     """
-    lst = []
-    for i in input or []:
-        lst.extend(i)
-    return (
-        {x.split("=")[0]: x.split("=")[1] for x in lst if "=" in x}
-        if lst is not None
-        else lst
-    )
+    return dict(x.split("=", 1) for x in input or [] if "=" in x)
 
 
 def print_error_summary(
@@ -113,7 +147,7 @@ def common(
     _LOGGER = init_logger(name=PKG_NAME, **logger_kwargs)
 
 
-@app.command(name=CONVERT_CMD, help=SUBPARSER_MSGS[CONVERT_CMD])
+@app.command(cls=MultiValueCommand, name=CONVERT_CMD, help=SUBPARSER_MSGS[CONVERT_CMD])
 def convert(
     ctx: typer.Context,
     pep: str | None = typer.Argument(
@@ -191,7 +225,7 @@ def convert(
         sys.exit(1)
 
     if paths_:
-        paths = {y[0]: y[1] for y in [x.split("=") for x in paths_]}
+        paths = _parse_filter_args_str(paths_)
     else:
         paths = None
 
@@ -212,15 +246,17 @@ def convert(
     sys.exit(0)
 
 
-@app.command(name=VALIDATE_CMD, help=SUBPARSER_MSGS[VALIDATE_CMD])
+@app.command(
+    cls=MultiValueCommand, name=VALIDATE_CMD, help=SUBPARSER_MSGS[VALIDATE_CMD]
+)
 def validate(
     pep: str = typer.Argument(
-        None,
+        ...,
         metavar="PEP",
         help="Path to a PEP configuration file in yaml format.",
     ),
     schema: str = typer.Option(
-        None,
+        ...,
         "-s",
         "--schema",
         metavar="S",
@@ -304,10 +340,10 @@ def validate(
     sys.exit(0)
 
 
-@app.command(name=INSPECT_CMD, help=SUBPARSER_MSGS[INSPECT_CMD])
+@app.command(cls=MultiValueCommand, name=INSPECT_CMD, help=SUBPARSER_MSGS[INSPECT_CMD])
 def inspect(
     pep: str = typer.Argument(
-        None,
+        ...,
         metavar="PEP",
         help="Path to a PEP configuration file in yaml format.",
     ),
