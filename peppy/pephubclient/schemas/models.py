@@ -11,7 +11,7 @@ class PaginationResult(BaseModel):
 
 class SchemaVersionAnnotation(BaseModel):
     """
-    Schema version annotation model
+    Schema version annotation model.
     """
 
     namespace: str
@@ -31,7 +31,7 @@ class SchemaVersionResult(BaseModel):
 
 class NewSchemaVersionModel(BaseModel):
     """
-    Model for creating a new schema version from json
+    Model for creating a new schema version from json.
     """
 
     contributors: str | None = None
@@ -45,7 +45,7 @@ class NewSchemaVersionModel(BaseModel):
 
 class NewSchemaRecordModel(NewSchemaVersionModel):
     """
-    Model for creating a new schema record from json
+    Model for creating a new schema record from json.
     """
 
     schema_name: str

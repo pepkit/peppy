@@ -5,17 +5,8 @@ import pytest
 from peppy.pephubclient.constants import CachedToken
 from peppy.pephubclient.exceptions import ResponseError
 from peppy.pephubclient.helpers import is_registry_path
-from peppy.pephubclient.pephub_oauth.models import InitializeDeviceCodeResponse
+from peppy.pephubclient.pephub_oauth.models import PEPHubDeviceTokenResponse
 from peppy.pephubclient.pephubclient import PEPHubClient
-
-
-@pytest.fixture()
-def device_code_return():
-    device_code = "asdf2345"
-    return InitializeDeviceCodeResponse(
-        device_code=device_code,
-        auth_url=f"any_base_url/auth/device/login/{device_code}",
-    )
 
 
 class TestSmoke:
@@ -31,11 +22,11 @@ class TestSmoke:
             "peppy.pephubclient.pephub_oauth.pephub_oauth.PEPHubAuth._handle_pephub_response",
             return_value=device_code_return,
         )
-
         pephub_exchange_code_mock = mocker.patch(
             "peppy.pephubclient.pephub_oauth.pephub_oauth.PEPHubAuth._exchange_device_code_on_token",
-            return_value=test_jwt,
+            return_value=PEPHubDeviceTokenResponse(jwt_token=test_jwt),
         )
+        mocker.patch("peppy.pephubclient.pephub_oauth.pephub_oauth.time.sleep")
 
         pathlib_mock = mocker.patch(
             "peppy.pephubclient.files_manager.FilesManager.save_token_data"
@@ -68,7 +59,7 @@ class TestSmoke:
         """Without a token, the url is forwarded to the device-code flow."""
         login_mock = mocker.patch(
             "peppy.pephubclient.pephub_oauth.pephub_oauth.PEPHubAuth.login_to_pephub",
-            return_value=test_jwt,
+            return_value=PEPHubDeviceTokenResponse(jwt_token=test_jwt),
         )
         mocker.patch("peppy.pephubclient.files_manager.FilesManager.save_token_data")
 
@@ -117,7 +108,7 @@ class TestSmoke:
         [
             (
                 404,
-                "File does not exist, or you are unauthorized.",
+                "'some/project' does not exist, or you are unauthorized.",
             ),
             (
                 500,
@@ -168,7 +159,7 @@ class TestSmoke:
                 401,
                 "Unauthorized! Failure in uploading project.",
             ),
-            (233, "Unexpected Response Error."),
+            (233, "Unexpected return value."),
         ],
     )
     def test_push_with_pephub_error_response(
@@ -490,7 +481,7 @@ class TestViews:
             ),
             (
                 500,
-                "Internal server error.",
+                "Unexpected return value.",
             ),
         ],
     )

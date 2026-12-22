@@ -7,7 +7,7 @@ from ..const import CONFIG_KEY, SAMPLE_RAW_DICT_KEY, SUBSAMPLE_RAW_LIST_KEY
 
 class ProjectDict(BaseModel):
     """
-    Project dict (raw) model
+    Project dict (raw) model.
     """
 
     config: dict = Field(alias=CONFIG_KEY)
@@ -19,7 +19,7 @@ class ProjectDict(BaseModel):
 
 class ProjectUploadData(BaseModel):
     """
-    Model used in post request to upload project
+    Model used in post request to upload project.
     """
 
     pep_dict: ProjectDict
@@ -28,7 +28,7 @@ class ProjectUploadData(BaseModel):
     overwrite: bool | None = False
 
     @field_validator("tag")
-    def tag_should_not_be_none(cls, v):
+    def tag_should_not_be_none(cls, v: str | None) -> str:
         return v or "default"
 
 

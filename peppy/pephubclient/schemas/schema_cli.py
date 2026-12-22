@@ -16,8 +16,6 @@ schemas_app = typer.Typer(
     help="PEPhub CLI for schemas",
 )
 
-_client_schema = PEPHubClient().schema
-
 
 @schemas_app.command(
     help="Download schema from PEPhub",
@@ -26,11 +24,11 @@ def get(
     schema_registry_path: str,
     output: str = typer.Option(None, help="Output directory."),
     format: str = typer.Option("json", help="Format in which file should be saved"),
-):
+) -> None:
     namespace, schema_name, version = schema_path_converter(schema_registry_path)
 
     schema_value = call_client_func(
-        _client_schema.get,
+        PEPHubClient().schema.get,
         namespace=namespace,
         schema_name=schema_name,
         version=version,
@@ -59,11 +57,11 @@ def create(
     release_notes: str = typer.Option("", help="Version release notes"),
     private: bool = typer.Option(False, help="Make schema private"),
     lifecycle_stage: str = typer.Option("", help="Lifecycle stage"),
-):
+) -> None:
     schema_value = open_schema(schema)
 
     call_client_func(
-        _client_schema.create_schema,
+        PEPHubClient().schema.create_schema,
         schema_name=schema_name,
         version=version,
         description=description,
@@ -91,10 +89,10 @@ def add_version(
     contributors: str = typer.Option("", help="Schema contributors"),
     tags: list[str] = typer.Option(list(), help="Tags of the version"),
     release_notes: str = typer.Option("", help="Version release notes"),
-):
+) -> None:
     schema_value = open_schema(schema)
     call_client_func(
-        _client_schema.add_version,
+        PEPHubClient().schema.add_version,
         namespace=namespace,
         schema_name=schema_name,
         schema_value=schema_value,
@@ -112,9 +110,9 @@ def delete_version(
     namespace: str = typer.Option(..., help="Schema namespace"),
     schema_name: str = typer.Option(..., help="Schema name"),
     version: str = typer.Option(..., help="Schema version"),
-):
+) -> None:
     call_client_func(
-        _client_schema.delete_version,
+        PEPHubClient().schema.delete_version,
         namespace=namespace,
         schema_name=schema_name,
         version=version,
@@ -127,9 +125,9 @@ def delete_version(
 def remove(
     namespace: str = typer.Option(..., help="Schema namespace"),
     schema_name: str = typer.Option(..., help="Schema name"),
-):
+) -> None:
     call_client_func(
-        _client_schema.delete_schema,
+        PEPHubClient().schema.delete_schema,
         namespace=namespace,
         schema_name=schema_name,
     )

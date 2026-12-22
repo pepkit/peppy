@@ -4,8 +4,6 @@ from .helpers import call_client_func
 from .pephubclient import PEPHubClient
 from .schemas.schema_cli import schemas_app
 
-_client = PEPHubClient()
-
 app = typer.Typer()
 
 
@@ -21,7 +19,7 @@ def login(
     """
     Login to PEPhub
     """
-    call_client_func(_client.login, token=token, url=url)
+    call_client_func(PEPHubClient().login, token=token, url=url)
 
 
 @app.command()
@@ -29,7 +27,7 @@ def logout():
     """
     Logout
     """
-    _client.logout()
+    call_client_func(PEPHubClient().logout)
 
 
 @app.command()
@@ -43,7 +41,7 @@ def pull(
     Download and save project locally.
     """
     call_client_func(
-        _client.pull,
+        PEPHubClient().pull,
         project_registry_path=project_registry_path,
         force=force,
         output=output,
@@ -71,7 +69,7 @@ def push(
     """
 
     call_client_func(
-        _client.push,
+        PEPHubClient().push,
         cfg=cfg,
         namespace=namespace,
         name=name,

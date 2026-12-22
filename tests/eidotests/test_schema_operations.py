@@ -14,3 +14,11 @@ class TestSchemaReading:
             s = read_schema(safe_load(f))
         assert isinstance(s, list)
         assert len(s) == 2
+
+    def test_relative_import_in_a_remote_schema(self, monkeypatch):
+        remote = {
+            "https://x.test/a/main.yaml": {"imports": ["../b/base.yaml"]},
+            "https://x.test/b/base.yaml": {"description": "base"},
+        }
+        monkeypatch.setattr("peppy.eido.schema.load_yaml", remote.__getitem__)
+        assert read_schema("https://x.test/a/main.yaml")[0]["description"] == "base"
