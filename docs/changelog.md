@@ -2,6 +2,33 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
+## [0.50.0] -- 2026-12-22
+See [how to upgrade to 0.50](upgrade-0.50.md).
+
+### Added
+- `eido` is now `peppy.eido` and `peppy eido`; `pephubclient` is now `peppy.pephubclient` and `peppy phc`
+- The PEPhub client paces its calls, retries short rate limits, and raises `RateLimitError` for a wait of over a minute
+- The PEPhub client renews an expired sign-in, and `peppy phc logout` revokes it
+- Support for pandas 3
+- Relative imports in schemas, including schemas read from a URL
+- `validate_original_samples`, to validate samples before they are modified
+
+### Changed
+- Require Python 3.10 and pandas 2.2 or newer
+- `peppy eido validate` prints an error summary and exits with code 1 when validation fails
+- `peppy phc` commands exit with code 1 when they fail
+- Unpopulated environment variables give one warning per variable
+- The PEPhub client sends its token only to the server it was stored for
+
+### Removed
+- `pephubclient.constants` URLs such as `PEPHUB_PUSH_URL`; the client builds them from its base URL
+- `load_yaml` from the top of `eido`; use `peppy.utils.load_yaml`
+
+### Fixed
+- Blank subsample table cells are skipped with pandas 3, not read as `nan`
+- Names with special characters work in every PEPhub call
+- `peppy phc schema get` saves the schema; `phc schema get` wrote `null`
+
 ## [0.50.0a1] -- 2025-12-22
 ### Added
 - Merged [`eido`](https://github.com/pepkit/eido) ([#492](https://github.com/pepkit/peppy/issues/492)) and [`pephubclient`](https://github.com/pepkit/pephubclient) into `peppy`.
@@ -11,6 +38,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 - Fixed incorrect path expanding from config file URL in Windows.
 - Ambiguity ([#498](https://github.com/pepkit/peppy/issues/498)) and redundancy ([#499](https://github.com/pepkit/peppy/issues/499)) in error messages.
+
+## [0.40.8] -- 2025-10-20
+### Fixed
+- Config files that are symbolic links
 
 ## [0.40.7] -- 2024-09-30
 ### Fixed

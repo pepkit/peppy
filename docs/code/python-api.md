@@ -50,3 +50,60 @@ The main class for working with PEPs:
       show_source: true
       show_signature: true
       merge_init_into_class: true
+
+### Validation and conversion
+
+These were the separate `eido` package before version 0.50.
+
+::: peppy.eido.validate_project
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.validate_sample
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.validate_config
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.validate_input_files
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.read_schema
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.convert_project
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+::: peppy.eido.inspect_project
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+
+### PEPhub client
+
+This was the separate `pephubclient` package before version 0.50.
+
+::: peppy.pephubclient.PEPHubClient
+    options:
+      docstring_style: google
+      show_source: true
+      show_signature: true
+      merge_init_into_class: true
