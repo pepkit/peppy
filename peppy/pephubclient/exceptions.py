@@ -38,6 +38,17 @@ class FileDoesNotExistError(BasePephubclientException):
         super().__init__(self.message or self.default_message)
 
 
+class SignInNotWritableError(BasePephubclientException):
+    """The folder holding the stored PEPhub sign-in cannot be written."""
+
+    def __init__(self, folder: str, reason: object = "") -> None:
+        self.folder = folder
+        super().__init__(
+            f"Cannot write the PEPhub sign-in in '{folder}': {reason}. "
+            "Set PH_HOME to a folder you can write to."
+        )
+
+
 class RateLimitError(ResponseError):
     """PEPhub refused the call because a rate limit was reached."""
 

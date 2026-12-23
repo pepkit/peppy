@@ -3,11 +3,19 @@
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ## [0.51.0] -- unreleased
+### Added
+- `peppy phc` takes the same `--verbosity`, `--logging-level` and `--dbg` options as `peppy eido`
+
 ### Changed
 - Loading a project from a dictionary or from PEPhub no longer logs three messages that say the same thing ([#497](https://github.com/pepkit/peppy/issues/497))
 - Require Python 3.11 or newer
 - Validating many samples downloads a remote schema once, not once per sample; a downloaded schema is reused for up to 5 minutes
 - Reading a remote YAML file raises `RemoteYAMLError` after 30 seconds without a response, instead of waiting forever
+
+### Fixed
+- A PEPhub sign-in picked up from another process or an earlier session is refreshed when it has expired, instead of asking you to sign in again
+- A refresh PEPhub turns down says to run `peppy phc login`, whatever status it answers with
+- A stored PEPhub sign-in is read from a folder that cannot be written; only saving one there fails, and it names the folder
 
 ## [0.50.0] -- 2026-12-22
 See [how to upgrade to 0.50](upgrade-0.50.md).

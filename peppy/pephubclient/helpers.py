@@ -25,12 +25,13 @@ from ..const import (
 )
 from ..project import Project
 from .connection import Connection, resolve_connection
-from .constants import SIGN_IN_EXPIRED, RegistryPath, ResponseStatusCodes
+from .constants import SIGN_IN_EXPIRED, RegistryPath, Renewal, ResponseStatusCodes
 from .exceptions import (
     BasePephubclientException,
     PEPExistsError,
     RateLimitError,
     ResponseError,
+    SignInNotWritableError,
 )
 from .files_manager import FilesManager
 from .models import ProjectDict
@@ -46,6 +47,8 @@ REQUEST_TIMEOUT: tuple[int, int] = (10, 120)
 # Retries after a 429 or 503, and the longest Retry-After worth waiting for.
 MAX_RETRIES: int = 3
 MAX_RETRY_WAIT: int = 60
+# Tokens stored by other processes to try before giving up on the sign-in.
+MAX_ADOPTIONS: int = 2
 
 
 def error_detail(response: requests.Response) -> tuple[str | None, str | None]:
@@ -129,8 +132,9 @@ class RequestManager:
         - 429 `rate_limited`, or 503 with a Retry-After: wait and retry, at most
           3 times, if the wait is 60 s or less. Otherwise a 429 raises
           RateLimitError and a 503 is returned.
-        - 401 `invalid_token` on a signed-in call: refresh the sign-in and
-          repeat the call once.
+        - 401 `invalid_token` on a signed-in call: renew the sign-in and repeat
+          the call. A token another process stored is adopted first and, if
+          PEPhub refuses that one too, refreshed in turn.
 
         Args:
             method: HTTP method.
@@ -149,6 +153,7 @@ class RequestManager:
         """
         retries = 0
         refreshed = False
+        adoptions = 0
         while True:
             if self.sign_in is not None:  # sign-in calls are few and not paced
                 PACER.wait(
@@ -185,9 +190,15 @@ class RequestManager:
             if status == ResponseStatusCodes.UNAUTHORIZED and self._token_refused(
                 response
             ):
-                if refreshed or not self.sign_in.refresh():
+                renewal = None if refreshed else self.sign_in.renew()
+                if renewal is Renewal.REFRESHED:
+                    refreshed = True
+                elif renewal is Renewal.ADOPTED and adoptions < MAX_ADOPTIONS:
+                    # The adopted token may be stale too; the next renewal
+                    # refreshes it, because it is now the one on disk.
+                    adoptions += 1
+                else:
                     raise ResponseError(SIGN_IN_EXPIRED)
-                refreshed = True
                 continue
             return response
 
@@ -320,6 +331,8 @@ def call_client_func(func: Callable[..., Any], **kwargs) -> Any:
         MessageHandler.print_error(f"{err}")
     except PEPExistsError as err:
         MessageHandler.print_warning(f"PEP already exists. {err}")
+    except SignInNotWritableError as err:
+        MessageHandler.print_error(f"{err}")
     except OSError as err:
         MessageHandler.print_error(f"{err}")
     raise typer.Exit(1)
