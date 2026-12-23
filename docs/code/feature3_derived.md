@@ -4,7 +4,7 @@ This vignette will show you how and why to use the derived attributes functional
 
  - basic information about the PEP concept on the [project website](https://pepkit.github.io/).
 
- - broader theoretical description in the derived attributes [documentation section](http://pep.databio.org/en/2.0.0/specification/#sample_modifiersderive).
+ - broader theoretical description in the derived attributes [documentation section](https://pep.databio.org/spec/versions/2.0.0/#sample-modifier-derive).
 
 ## What are derived attributes?
 

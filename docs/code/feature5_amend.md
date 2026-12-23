@@ -4,7 +4,7 @@ This vignette will show you how and why to use the amendments functionality of t
 
  - basic information about the PEP concept on the [project website](http://pep.databio.org/en/2.0.0/).
 
- - broader theoretical description in the amendments [documentation section](http://pep.databio.org/en/2.0.0/specification/#project-attribute-amendments).
+ - broader theoretical description in the amendments [documentation section](https://pep.databio.org/spec/versions/2.0.0/#project-modifier-amend).
 
 
 ## Problem/Goal

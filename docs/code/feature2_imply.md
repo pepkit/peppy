@@ -4,7 +4,7 @@ This vignette will show you how and why to use the implied attributes functional
 
  - basic information about the PEP concept on the [project website](http://pep.databio.org/en/2.0.0)
  
- - broader theoretical description in the implied attributes [documentation section](http://pep.databio.org/en/2.0.0/specification/#sample_modifiersimply).
+ - broader theoretical description in the implied attributes [documentation section](https://pep.databio.org/spec/versions/2.0.0/#sample-modifier-imply).
 
 ## Problem/Goal
 The example below demonstrates how and why to use implied attributes functionality to **save your time and effort** in case multiple sample attributes need to be defined for many samples and they **follow certain patterns**. Please consider the example below for reference:
