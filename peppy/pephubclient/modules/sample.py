@@ -4,7 +4,7 @@ from ..constants import PEPHUB_SAMPLE_PATH, ResponseStatusCodes
 from ..exceptions import ResponseError
 from ..helpers import RequestManager
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 
 class PEPHubSample(RequestManager):

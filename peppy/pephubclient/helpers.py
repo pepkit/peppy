@@ -39,7 +39,7 @@ from .pacing import ANONYMOUS_PER_MINUTE, PACER, SIGNED_IN_PER_MINUTE
 if TYPE_CHECKING:
     from .pephub_oauth.pephub_oauth import SignIn
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 # Connect and read timeouts in seconds; big projects take a while to arrive.
 REQUEST_TIMEOUT: tuple[int, int] = (10, 120)

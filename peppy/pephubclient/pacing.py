@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 WINDOW: int = 60
 # Calls per minute, a little under PEPhub's own limits (60 and 300) so that a

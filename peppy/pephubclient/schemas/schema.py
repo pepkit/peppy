@@ -19,7 +19,7 @@ from ..schemas.models import (
     UpdateSchemaVersionFields,
 )
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 
 class PEPHubSchema(RequestManager):

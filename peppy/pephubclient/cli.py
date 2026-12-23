@@ -1,10 +1,21 @@
 import typer
 
+from ..cli_logging import Dbg, LoggingLevel, Verbosity, configure_logging
 from .helpers import call_client_func
 from .pephubclient import PEPHubClient
 from .schemas.schema_cli import schemas_app
 
 app = typer.Typer()
+
+
+@app.callback()
+def common(
+    ctx: typer.Context,
+    verbosity: Verbosity = None,
+    logging_level: LoggingLevel = None,
+    dbg: Dbg = False,
+):
+    configure_logging(ctx, verbosity, logging_level, dbg)
 
 
 @app.command()

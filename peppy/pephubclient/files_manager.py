@@ -19,7 +19,7 @@ except ImportError:  # Windows
 from .constants import CachedToken
 from .exceptions import PEPExistsError
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 
 class FilesManager:
