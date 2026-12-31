@@ -59,7 +59,7 @@ test = [
     "python-dotenv",
     "coverage",
     "smokeshow",
-    "ruff",
+    "ruff==0.17.8",
 ]
 
 [build-system]
