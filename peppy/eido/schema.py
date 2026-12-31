@@ -1,4 +1,7 @@
 import os
+import time
+from copy import deepcopy
+from functools import lru_cache
 from logging import getLogger
 from urllib.parse import urljoin
 
@@ -8,6 +11,29 @@ from ..utils import load_yaml
 from .const import PROP_KEY, SAMPLES_KEY
 
 _LOGGER = getLogger(__name__)
+
+REMOTE_SCHEMA_REUSE_SECONDS = 300
+
+
+@lru_cache(maxsize=64)
+def _download_schema(url: str, period: int) -> dict:
+    """Download a schema once per period; failed downloads are not remembered."""
+    return load_yaml(url)
+
+
+def _load_schema(path: str) -> dict:
+    """
+    Load one schema file, without its imports.
+
+    Samples are validated one at a time, so a remote schema is reused for a few
+    minutes instead of being downloaded for every sample. It expires so that
+    long-running servers pick up a changed schema.
+    """
+    if not is_url(path):
+        return load_yaml(path)
+    period = int(time.monotonic() // REMOTE_SCHEMA_REUSE_SECONDS)
+    # preprocess_schema edits schemas in place, so hand out a copy
+    return deepcopy(_download_schema(path, period))
 
 
 def preprocess_schema(schema_dict: dict) -> dict:
@@ -90,7 +116,7 @@ def read_schema(schema: str | dict) -> list[dict]:
     if isinstance(schema, str):
         _LOGGER.debug(f"Reading schema: {schema}")
         schema_folder = os.path.split(schema)[0]
-        schema = load_yaml(schema)
+        schema = _load_schema(schema)
     if not isinstance(schema, dict):
         raise TypeError(
             f"schema has to be a dict, path to an existing file or URL to a remote one. "
