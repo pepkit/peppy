@@ -58,7 +58,6 @@ test = [
     "python-dotenv",
     "coverage",
     "smokeshow",
-    "ruff==0.17.8",
 ]
 
 [build-system]
