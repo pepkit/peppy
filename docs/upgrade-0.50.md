@@ -11,7 +11,7 @@ pip install --upgrade peppy
 
 Uninstalling `eido` matters: `eido` and `peppy` register filters with the same names, so with both installed you can't tell which one runs. `peppy` warns you if it finds both. If another tool you use still does `import eido`, keep it until that tool is updated.
 
-You need Python 3.10 or newer and pandas 2.2 or newer.
+You need Python 3.10 or newer (3.11 from peppy 0.51) and pandas 2.2 or newer.
 
 ## Change your imports
 

@@ -37,6 +37,13 @@ class CachedToken(BaseModel):
     base_url: str = DEFAULT_BASE_URL
 
 
+class Renewal(Enum):
+    """How a refused sign-in was made usable again (see `SignIn.renew`)."""
+
+    ADOPTED = "adopted"  # took the pair another process had already stored
+    REFRESHED = "refreshed"  # traded the refresh token for a new pair
+
+
 class ResponseStatusCodes(int, Enum):
     OK = 200
     ACCEPTED = 202

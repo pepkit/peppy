@@ -10,7 +10,7 @@ from ..exceptions import ResponseError
 from ..helpers import RequestManager
 from ..models import ProjectDict
 
-_LOGGER = logging.getLogger("pephubclient")
+_LOGGER = logging.getLogger(__name__)
 
 
 class PEPHubView(RequestManager):

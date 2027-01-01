@@ -237,7 +237,7 @@ class Project(MutableMapping):
                 _samples: list | dict,
                 _subsamples: list[list | dict]}
         """
-        _LOGGER.info("Processing project from dictionary...")
+        _LOGGER.debug("Processing project from dictionary...")
         temp_obj = cls()
         return temp_obj._from_dict(pep_dictionary)
 
@@ -1385,7 +1385,7 @@ class Project(MutableMapping):
             st = self[SAMPLE_TABLE_FILE_KEY]
         else:
             if CONFIG_KEY not in self:
-                _LOGGER.info("No config key in Project, or reading project from dict")
+                _LOGGER.debug("No config file or sample table to read")
                 return
             if CFG_SAMPLE_TABLE_KEY not in self[CONFIG_KEY]:
                 _LOGGER.debug(f"No {CFG_SAMPLE_TABLE_KEY} found in config file")

@@ -18,6 +18,8 @@ from .exceptions import RemoteYAMLError
 
 _LOGGER = logging.getLogger(__name__)
 
+REMOTE_READ_TIMEOUT = 30  # seconds
+
 
 def copy(obj: Any) -> Any:
     def copy(self):
@@ -189,14 +191,14 @@ def load_yaml(filepath: str) -> dict:
     if is_url(filepath):
         _LOGGER.debug(f"Got URL: {filepath}")
         try:
-            response = urlopen(filepath)
+            with urlopen(filepath, timeout=REMOTE_READ_TIMEOUT) as response:
+                data = response.read().decode("utf-8")
         except Exception as e:
             raise RemoteYAMLError(
                 f"Could not load remote file: {filepath}. "
                 f"Original exception: {getattr(e, 'message', repr(e))}"
             )
         else:
-            data = response.read().decode("utf-8")
             return expand_paths(yaml.safe_load(data))
     else:
         with open(os.path.abspath(filepath), "r") as f:

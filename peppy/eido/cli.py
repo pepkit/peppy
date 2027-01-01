@@ -1,13 +1,13 @@
 import sys
-from logging import CRITICAL, DEBUG, ERROR, INFO, WARN, Logger
+from logging import Logger
 
 import typer
-from logmuse import init_logger
 from typer.core import TyperCommand
 
-from ..const import PKG_NAME, SAMPLE_NAME_ATTR
+from ..cli_logging import Dbg, LoggingLevel, Verbosity, configure_logging
+from ..const import SAMPLE_NAME_ATTR
 from ..project import Project
-from .const import CONVERT_CMD, INSPECT_CMD, LOGGING_LEVEL, SUBPARSER_MSGS, VALIDATE_CMD
+from .const import CONVERT_CMD, INSPECT_CMD, SUBPARSER_MSGS, VALIDATE_CMD
 from .conversion import (
     convert_project,
     get_available_pep_filters,
@@ -16,8 +16,6 @@ from .conversion import (
 from .exceptions import EidoFilterError, EidoValidationError
 from .inspection import inspect_project
 from .validation import validate_config, validate_project, validate_sample
-
-LEVEL_BY_VERBOSITY = [ERROR, CRITICAL, WARN, INFO, DEBUG]
 
 app = typer.Typer()
 
@@ -62,22 +60,6 @@ class MultiValueCommand(TyperCommand):
         return super().parse_args(ctx, expanded)
 
 
-def _configure_logging(
-    verbosity: int | None,
-    logging_level: str | None,
-    dbg: bool,
-) -> str:
-    """Mimic old verbosity / logging-level behavior."""
-    if dbg:
-        level = logging_level or DEBUG
-    elif verbosity is not None:
-        # Verbosity-framed specification trumps logging_level.
-        level = LEVEL_BY_VERBOSITY[verbosity]
-    else:
-        level = LOGGING_LEVEL
-    return level
-
-
 def _parse_filter_args_str(input: list[str] | None) -> dict[str, str]:
     """
     Parse user input specification.
@@ -116,35 +98,12 @@ def print_error_summary(
 @app.callback()
 def common(
     ctx: typer.Context,
-    verbosity: int | None = typer.Option(
-        None,
-        "--verbosity",
-        min=0,
-        max=len(LEVEL_BY_VERBOSITY) - 1,
-        help=f"Choose level of verbosity (default: {None})",
-    ),
-    logging_level: str | None = typer.Option(
-        None,
-        "--logging-level",
-        help="logging level",
-    ),
-    dbg: bool = typer.Option(
-        False,
-        "--dbg",
-        help=f"Turn on debug mode (default: {False})",
-    ),
+    verbosity: Verbosity = None,
+    logging_level: LoggingLevel = None,
+    dbg: Dbg = False,
 ):
-    ctx.obj = {
-        "verbosity": verbosity,
-        "logging_level": logging_level,
-        "dbg": dbg,
-    }
-
-    logger_level = _configure_logging(verbosity, logging_level, dbg)
-    logger_kwargs = {"level": logger_level, "devmode": dbg}
-
     global _LOGGER
-    _LOGGER = init_logger(name=PKG_NAME, **logger_kwargs)
+    _LOGGER = configure_logging(ctx, verbosity, logging_level, dbg)
 
 
 @app.command(cls=MultiValueCommand, name=CONVERT_CMD, help=SUBPARSER_MSGS[CONVERT_CMD])
