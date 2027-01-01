@@ -17,8 +17,16 @@ REMOTE_SCHEMA_REUSE_SECONDS = 300
 
 @lru_cache(maxsize=64)
 def _download_schema(url: str, period: int) -> dict:
-    """Download a schema once per period; failed downloads are not remembered."""
-    return load_yaml(url)
+    """
+    Download a schema once per period.
+
+    Errors are not remembered, so a page that is not a schema, such as a
+    maintenance notice, is an error here.
+    """
+    schema = load_yaml(url)
+    if not isinstance(schema, dict):
+        raise TypeError(f"There is no schema at {url}. Got: {type(schema)}")
+    return schema
 
 
 def _load_schema(path: str) -> dict:

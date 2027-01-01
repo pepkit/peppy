@@ -49,6 +49,7 @@ class SignIn:
             path: The token file. Default: `$PH_HOME/jwt.toml`.
         """
         self.path = path or PATH_TO_TOKEN_FILE
+        self._spent: set[str] = set()  # refresh tokens this process has used
         self._use(FilesManager.load_token_data(self.path))
 
     def _use(self, stored: CachedToken) -> None:
@@ -73,27 +74,49 @@ class SignIn:
         revokes the sign-in. So only one process or thread refreshes at a time.
         A process that finds a newer pair already on disk adopts it instead of
         refreshing. An adopted pair may itself be stale, so the caller asks
-        again, and that second call refreshes it.
+        again, and that second call refreshes it. A pair for another server is
+        not adopted, because the caller repeats its call to the same server.
+
+        The refresh token is sent only while the lock is held and the folder can
+        be written. Otherwise the new pair would be lost, and the next use of
+        the old one would revoke the sign-in.
 
         Returns:
             How the sign-in was renewed, or None if nothing is left to try.
 
         Raises:
             ResponseError: PEPhub refused the refresh token.
-            SignInNotWritableError: The new pair could not be stored.
+            SignInNotWritableError: The new pair cannot be stored.
         """
         refused = self.stored.token
-        with FilesManager.lock(self.path):
+        with FilesManager.lock(self.path) as lock_error:
             on_disk = FilesManager.load_token_data(self.path)
-            if on_disk.token and on_disk.token != refused:
+            # A spent pair is still on disk if the one that replaced it could not
+            # be saved.
+            if (
+                on_disk.token
+                and on_disk.token != refused
+                and on_disk.refresh_token not in self._spent
+            ):
+                if normalize_base_url(on_disk.base_url) != normalize_base_url(
+                    self.stored.base_url
+                ):
+                    return None
                 self._use(on_disk)
                 return Renewal.ADOPTED if self.signed_in else None
             if not self.stored.refresh_token:
                 return None
-            tokens = PEPHubAuth().refresh(
-                self.connection.base_url, self.stored.refresh_token
-            )
-            self.store(
+            if lock_error:
+                raise SignInNotWritableError(
+                    os.path.dirname(self.path) or ".", lock_error
+                ) from lock_error
+            FilesManager.check_token_can_be_saved(self.path)
+            spent = self.stored.refresh_token
+            tokens = PEPHubAuth().refresh(self.connection.base_url, spent)
+            self._spent.add(spent)
+            # Use the new pair first: if saving fails after all, such as on a
+            # full disk, this process must not send the old one again.
+            self._use(
                 self.stored.model_copy(
                     update={
                         "token": tokens.jwt_token,
@@ -101,6 +124,7 @@ class SignIn:
                     }
                 )
             )
+            FilesManager.save_token_data(self.path, self.stored)
             return Renewal.REFRESHED
 
     def refresh(self) -> bool:

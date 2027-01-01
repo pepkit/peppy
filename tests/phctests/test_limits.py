@@ -398,18 +398,76 @@ def test_saving_a_sign_in_names_the_folder_it_cannot_write(
 
 
 @needs_read_only_folders
-def test_refreshing_in_a_read_only_folder_names_the_folder(read_only_folder, transport):
-    """The refresh is reached: the folder is reported, not the missing lock."""
+@pytest.mark.parametrize("unwritable", ["folder", "lock file", "folder, not lock"])
+def test_the_refresh_token_is_not_spent_if_the_new_pair_cannot_be_kept(
+    unwritable, read_only_folder, transport
+):
+    """
+    PEPhub revokes the sign-in when a spent refresh token comes back. So the
+    refresh must not be sent when its answer would be lost, or when another
+    process could be sending the same one.
+    """
     path = str(read_only_folder / "jwt.toml")
     FilesManager.save_token_data(
         path, CachedToken(token="old", refresh_token="r1", base_url=BASE)
     )
-    read_only_folder.chmod(stat.S_IRUSR | stat.S_IXUSR)
-    transport.answers = [
-        make_response(200, {"jwt_token": "new", "refresh_token": "r2"})
-    ]
+    lock_file = read_only_folder / "jwt.toml.lock"
+    if unwritable != "folder":
+        lock_file.touch()
+    if unwritable == "lock file":
+        lock_file.chmod(stat.S_IRUSR)
+    else:
+        read_only_folder.chmod(stat.S_IRUSR | stat.S_IXUSR)
 
     with pytest.raises(SignInNotWritableError) as err:
         SignIn(path).renew()
 
+    assert transport.calls == []
     assert str(read_only_folder) in str(err.value)
+    assert isinstance(err.value, OSError)
+
+
+def test_a_new_pair_that_could_not_be_saved_is_still_used(
+    token_file, transport, monkeypatch
+):
+    """On a full disk, the old refresh token must not be sent a second time."""
+    FilesManager.save_token_data(
+        token_file, CachedToken(token="old", refresh_token="r1", base_url=BASE)
+    )
+    sign_in = SignIn(token_file)
+    transport.answers = [
+        make_response(200, {"jwt_token": "new", "refresh_token": "r2"}),
+        make_response(200, {"jwt_token": "newer", "refresh_token": "r3"}),
+    ]
+
+    def disk_full(path, token):
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(FilesManager, "save_token_data", staticmethod(disk_full))
+        with pytest.raises(OSError):
+            sign_in.renew()
+    assert sign_in.connection.headers["Authorization"] == "Bearer new"
+
+    sign_in.renew()  # "new" has expired, and the disk still holds r1
+
+    assert [c["json"]["refresh_token"] for c in transport.calls] == ["r1", "r2"]
+    assert FilesManager.load_token_data(token_file).refresh_token == "r3"
+
+
+def test_a_sign_in_to_another_server_is_not_adopted(token_file, transport):
+    """The call goes back to the same server, which must not get that token."""
+    FilesManager.save_token_data(
+        token_file, CachedToken(token="old", refresh_token="r1", base_url=BASE)
+    )
+    sign_in = SignIn(token_file)
+    FilesManager.save_token_data(
+        token_file,
+        CachedToken(token="secret", refresh_token="r2", base_url="https://b.test/"),
+    )
+    transport.answers = [make_response(401, REFUSED_TOKEN)]
+
+    with pytest.raises(ResponseError):
+        RequestManager(sign_in).send_request("GET", f"{BASE}api/v1/projects/a/b")
+
+    assert [c["headers"]["Authorization"] for c in transport.calls] == ["Bearer old"]

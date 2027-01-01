@@ -38,7 +38,7 @@ class FileDoesNotExistError(BasePephubclientException):
         super().__init__(self.message or self.default_message)
 
 
-class SignInNotWritableError(BasePephubclientException):
+class SignInNotWritableError(BasePephubclientException, OSError):
     """The folder holding the stored PEPhub sign-in cannot be written."""
 
     def __init__(self, folder: str, reason: object = "") -> None:

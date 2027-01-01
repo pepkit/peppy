@@ -31,7 +31,6 @@ from .exceptions import (
     PEPExistsError,
     RateLimitError,
     ResponseError,
-    SignInNotWritableError,
 )
 from .files_manager import FilesManager
 from .models import ProjectDict
@@ -331,8 +330,6 @@ def call_client_func(func: Callable[..., Any], **kwargs) -> Any:
         MessageHandler.print_error(f"{err}")
     except PEPExistsError as err:
         MessageHandler.print_warning(f"PEP already exists. {err}")
-    except SignInNotWritableError as err:
-        MessageHandler.print_error(f"{err}")
     except OSError as err:
         MessageHandler.print_error(f"{err}")
     raise typer.Exit(1)

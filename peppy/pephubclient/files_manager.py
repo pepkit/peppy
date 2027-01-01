@@ -25,32 +25,34 @@ _LOGGER = logging.getLogger(__name__)
 class FilesManager:
     @staticmethod
     @contextmanager
-    def lock(path: str) -> Iterator[None]:
+    def lock(path: str) -> Iterator[OSError | None]:
         """
         Hold a lock on a file, shared by every process and thread that uses it.
 
         The lock is on `<path>.lock`, because the file itself is replaced when
         it is written. The system drops the lock if the process dies.
 
-        A folder nobody can write holds no lock file, and nothing can write the
-        file there either, so there is nothing to coordinate: the body runs
-        unlocked, and whatever tries to write reports the folder itself. That
-        way a read-only folder does not stop an existing sign-in being read.
+        If the lock file cannot be opened, as in a read-only folder, the body
+        still runs, so that a stored sign-in can be read there. It gets the
+        error, and must not do anything that needs the lock.
 
         Args:
             path: The file to lock.
+
+        Yields:
+            None if the lock is held, else why it is not.
         """
         try:
             Path(os.path.dirname(path) or ".").mkdir(parents=True, exist_ok=True)
             lock_file = open(f"{path}.lock", "a")
         except OSError as err:
             _LOGGER.debug(f"Carrying on without a lock on '{path}': {err}")
-            yield
+            yield err
             return
         with lock_file as f:
             if fcntl:
                 fcntl.flock(f, fcntl.LOCK_EX)
-                yield
+                yield None
                 return
             while True:
                 try:
@@ -60,7 +62,7 @@ class FilesManager:
                 except OSError:  # still locked after 10 seconds
                     continue
             try:
-                yield
+                yield None
             finally:
                 f.seek(0)
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
@@ -77,12 +79,7 @@ class FilesManager:
         Raises:
             SignInNotWritableError: The folder cannot be written.
         """
-        folder = os.path.dirname(path) or "."
-        try:
-            Path(folder).mkdir(parents=True, exist_ok=True)
-            fd, tmp_path = tempfile.mkstemp(dir=folder, prefix=".jwt-", suffix=".tmp")
-        except OSError as err:
-            raise SignInNotWritableError(folder, err) from err
+        fd, tmp_path = FilesManager._new_token_file(path)
         try:
             with os.fdopen(fd, "w") as f:
                 toml.dump(token.model_dump(), f)
@@ -91,6 +88,28 @@ class FilesManager:
             with suppress(FileNotFoundError):
                 os.remove(tmp_path)
             raise
+
+    @staticmethod
+    def check_token_can_be_saved(path: str) -> None:
+        """
+        Check that `save_token_data` can write in the folder of this path.
+
+        Raises:
+            SignInNotWritableError: The folder cannot be written.
+        """
+        fd, tmp_path = FilesManager._new_token_file(path)
+        os.close(fd)
+        os.remove(tmp_path)
+
+    @staticmethod
+    def _new_token_file(path: str) -> tuple[int, str]:
+        """Create an empty temporary file next to the token file."""
+        folder = os.path.dirname(path) or "."
+        try:
+            Path(folder).mkdir(parents=True, exist_ok=True)
+            return tempfile.mkstemp(dir=folder, prefix=".jwt-", suffix=".tmp")
+        except OSError as err:
+            raise SignInNotWritableError(folder, err) from err
 
     @staticmethod
     def load_token_data(path: str) -> CachedToken:
