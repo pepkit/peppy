@@ -1,15 +1,12 @@
-import re
-
-from typer.testing import CliRunner
+from typer.main import get_command
 
 from peppy.cli import app
 
 
-def options(*args: str) -> set[str]:
-    """The long options a command's help lists."""
-    result = CliRunner().invoke(app, [*args, "--help"])
-    assert result.exit_code == 0, result.output
-    return set(re.findall(r"--[a-z][a-z-]+", result.output))
+def options(name: str) -> set[str]:
+    """The options a subcommand group takes."""
+    group = get_command(app).commands[name]
+    return {opt for param in group.params for opt in param.opts}
 
 
 def test_phc_takes_the_same_logging_options_as_eido():
